@@ -22,6 +22,9 @@ DerivedData
 *.xcuserstate
 **/.xcode.env.local
 
+# iOS device signing overrides (team id / bundle id) — machine-local, never commit
+.ios-device.env
+
 # Android/IntelliJ
 #
 build/

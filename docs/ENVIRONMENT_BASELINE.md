@@ -87,6 +87,10 @@
 cd /Users/tam/Git/geofence-reminder-mobile-app
 npm run ios
 
+# iOS build and install on a physical iPhone (needs an Apple ID in Xcode; see docs/IOS_DEVICE_INSTALL.md)
+./deploy-ios-device.sh --check
+./deploy-ios-device.sh
+
 # Android build and run (requires JAVA_HOME)
 export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 npm run android

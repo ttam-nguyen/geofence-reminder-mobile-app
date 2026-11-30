@@ -30,5 +30,15 @@ target 'GPSReminder' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # Xcode 27 dropped support for deployment targets below iOS 15. Some third-party podspecs
+    # (AsyncStorage 3.x) still declare 13.0, which fails the build with "The iOS deployment
+    # target ... is set to 13.0" before any app code compiles. Align every pod with the app's
+    # minimum, which RN 0.88.1 also targets.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+      end
+    end
   end
 end

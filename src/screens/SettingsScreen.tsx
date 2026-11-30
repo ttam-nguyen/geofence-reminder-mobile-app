@@ -282,7 +282,25 @@ export function SettingsScreen() {
           />
 
         </View>
-
+        
+        {/* Diagnostics — available in release builds so field problems can be exported. */}
+        <SectionDivider />
+        <View style={styles.section}>
+          <SectionTitle>Help</SectionTitle>
+          <View style={styles.permissionRow}>
+            <Text style={Typography.body}>How PinPing works</Text>
+            <PressableArea
+              testID="settings.help.onboarding"
+              accessibilityLabel="Show the introduction again"
+              accessibilityRole="button"
+              onPress={() => navigation.navigate("Onboarding")}
+              style={[styles.permissionButton, styles.glassButton]}
+            >
+              <Text style={styles.permissionButtonText}>Show</Text>
+            </PressableArea>
+          </View>
+        </View>
+        
         <SectionDivider />
 
         {/* Permissions section */}
@@ -360,26 +378,6 @@ export function SettingsScreen() {
             <SectionDivider />
           </>
         )}
-
-        {/* Diagnostics — available in release builds so field problems can be exported. */}
-        <SectionDivider />
-        <View style={styles.section}>
-          <SectionTitle>Help</SectionTitle>
-          <View style={styles.permissionRow}>
-            <Text style={Typography.body}>How PinPing works</Text>
-            <PressableArea
-              testID="settings.help.onboarding"
-              accessibilityLabel="Show the introduction again"
-              accessibilityRole="button"
-              onPress={() => navigation.navigate("Onboarding")}
-              style={[styles.permissionButton, styles.glassButton]}
-            >
-              <Text style={styles.permissionButtonText}>Show</Text>
-            </PressableArea>
-          </View>
-        </View>
-
-        <SectionDivider />
 
         <View style={styles.section}>
           <SectionTitle>Diagnostics</SectionTitle>
