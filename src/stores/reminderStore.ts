@@ -100,7 +100,6 @@ async function save(
 
   // Cancel any existing notification if the reminder is being deactivated.
   const inactiveStatuses: ReminderStatus[] = [
-    ReminderStatus.COMPLETED,
     ReminderStatus.PAUSED,
     ReminderStatus.CANCELLED,
     ReminderStatus.DELETED,
@@ -115,7 +114,6 @@ async function save(
   // Terminal statuses must never be recomputed.
   const terminalStatuses: ReminderStatus[] = [
     ReminderStatus.TRIGGERED,
-    ReminderStatus.COMPLETED,
     ReminderStatus.CANCELLED,
     ReminderStatus.PAUSED,
     ReminderStatus.DELETED,
@@ -226,7 +224,6 @@ export async function updateReminder(
 
   const terminalStatuses: ReminderStatus[] = [
     ReminderStatus.TRIGGERED,
-    ReminderStatus.COMPLETED,
     ReminderStatus.CANCELLED,
     ReminderStatus.PAUSED,
     ReminderStatus.DELETED,

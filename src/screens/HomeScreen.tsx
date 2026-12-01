@@ -239,23 +239,6 @@ export function HomeScreen({ onNavigateToCreate, onNavigateToDetail }: HomeScree
 
     if (action === "edit") {
       onNavigateToCreate(reminder.id, reminder);
-    } else if (action === "complete") {
-      Alert.alert("Complete Reminder", `Mark "${reminder.title}" as completed?`, [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Complete",
-          onPress: async () => {
-            const updated: Reminder = {
-              ...reminder,
-              status: ReminderStatus.COMPLETED,
-              completedAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            };
-            await store.save(updated);
-            setReminders(await store.findAll()); // <--- Refresh list state
-          },
-        },
-      ]);
     } else if (action === "delete") {
       Alert.alert("Delete Reminder", `Are you sure you want to delete "${reminder.title}"?`, [
         { text: "Cancel", style: "cancel" },

@@ -45,7 +45,7 @@ const STATUS_LABELS: Record<ReminderStatus, string> = {
   [ReminderStatus.ARMED]: "Armed",
   [ReminderStatus.ARRIVAL_PENDING]: "Arrival Pending",
   [ReminderStatus.TRIGGERED]: "Triggered",
-  [ReminderStatus.COMPLETED]: "Completed",
+
   [ReminderStatus.PAUSED]: "Paused",
   [ReminderStatus.CANCELLED]: "Cancelled",
   [ReminderStatus.DELETED]: "Deleted",
@@ -57,7 +57,7 @@ const STATUS_COLORS: Record<ReminderStatus, string> = {
   [ReminderStatus.ARMED]: Colors.signalRed,
   [ReminderStatus.ARRIVAL_PENDING]: Colors.infoBlue,
   [ReminderStatus.TRIGGERED]: Colors.danger,
-  [ReminderStatus.COMPLETED]: Colors.successGreen,
+
   [ReminderStatus.PAUSED]: Colors.textMuted,
   [ReminderStatus.CANCELLED]: Colors.textMuted,
   [ReminderStatus.DELETED]: Colors.textMuted,
@@ -497,7 +497,8 @@ export function MapScreen() {
     }
 
     const now = Date.now();
-    if (lastTapRef.current && lastTapRef.current.id === id && now - lastTapRef.current.time < 300) {
+    // Navigate to Detail on the second tap, regardless of how much time has passed.
+    if (lastTapRef.current && lastTapRef.current.id === id) {
       lastTapRef.current = null;
       navigation.navigate("Detail", { reminder });
       return;
@@ -751,6 +752,23 @@ export function MapScreen() {
                       reminder={item}
                       locationLabel={findSavedPlaceNear(places, item.latitude, item.longitude)?.name}
                       onPress={handleCardPress}
+                      onOverflowPress={(id, action) => {
+                        const reminder = searchedReminders.find(r => r.id === id);
+                        if (reminder) {
+                          if (action === "edit") {
+                            navigation.navigate("CreateReminder", { reminderId: reminder.id, reminder });
+                          } else if (action === "complete") {
+                            // Transition to TRIGGERED and set triggeredAt
+                            const updated = {
+                              ...reminder,
+                              status: ReminderStatus.TRIGGERED,
+                              triggeredAt: new Date().toISOString(),
+                              updatedAt: new Date().toISOString(),
+                            };
+                            void store.save(updated).catch(() => {});
+                          }
+                        }
+                      }}
                     />
                   </Animated.View>
                 ))

@@ -7,7 +7,6 @@ export enum ReminderStatus {
   ARMED = 'ARMED',
   ARRIVAL_PENDING = 'ARRIVAL_PENDING',
   TRIGGERED = 'TRIGGERED',
-  COMPLETED = 'COMPLETED',
   PAUSED = 'PAUSED',
   CANCELLED = 'CANCELLED',
   DELETED = 'DELETED', // alias for CANCELLED (backward compat)

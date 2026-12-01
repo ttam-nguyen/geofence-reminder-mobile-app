@@ -22,7 +22,7 @@ const statusLabels: Record<ReminderStatus, string> = {
   [ReminderStatus.ARMED]: "Active",
   [ReminderStatus.ARRIVAL_PENDING]: "Arriving…",
   [ReminderStatus.TRIGGERED]: "Triggered",
-  [ReminderStatus.COMPLETED]: "Completed",
+
   [ReminderStatus.PAUSED]: "Paused",
   [ReminderStatus.CANCELLED]: "Cancelled",
   [ReminderStatus.DELETED]: "Deleted",
@@ -34,7 +34,7 @@ const statusColors: Record<ReminderStatus, string> = {
   [ReminderStatus.ARMED]: Colors.successGreen,
   [ReminderStatus.ARRIVAL_PENDING]: Colors.signalRed,
   [ReminderStatus.TRIGGERED]: Colors.danger,
-  [ReminderStatus.COMPLETED]: Colors.textMuted,
+
   [ReminderStatus.PAUSED]: Colors.waitingAmber,
   [ReminderStatus.CANCELLED]: Colors.danger,
   [ReminderStatus.DELETED]: Colors.danger,

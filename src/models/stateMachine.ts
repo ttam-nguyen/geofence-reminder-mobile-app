@@ -11,20 +11,17 @@ export const VALID_TRANSITIONS: Record<ReminderStatus, ReadonlySet<ReminderStatu
   [ReminderStatus.DRAFT]: new Set([
     ReminderStatus.ARMED,
     ReminderStatus.WAITING_FOR_EXIT,
-    ReminderStatus.COMPLETED,
     ReminderStatus.CANCELLED,
     ReminderStatus.PAUSED,
   ]),
   [ReminderStatus.WAITING_FOR_EXIT]: new Set([
     ReminderStatus.ARMED,
-    ReminderStatus.COMPLETED,
     ReminderStatus.CANCELLED,
     ReminderStatus.PAUSED,
   ]),
   [ReminderStatus.ARMED]: new Set([
     ReminderStatus.TRIGGERED,
     ReminderStatus.ARRIVAL_PENDING,
-    ReminderStatus.COMPLETED,
     ReminderStatus.CANCELLED,
     ReminderStatus.PAUSED,
   ]),
@@ -33,19 +30,15 @@ export const VALID_TRANSITIONS: Record<ReminderStatus, ReadonlySet<ReminderStatu
     ReminderStatus.ARMED,
   ]),
   [ReminderStatus.TRIGGERED]: new Set([
-    ReminderStatus.COMPLETED,
+    ReminderStatus.PAUSED,
   ]),
-  [ReminderStatus.COMPLETED]: new Set([
-    ReminderStatus.DRAFT,
-    ReminderStatus.CANCELLED,
-  ]),
+
   [ReminderStatus.CANCELLED]: new Set([
     ReminderStatus.DRAFT,
   ]),
   [ReminderStatus.PAUSED]: new Set([
     ReminderStatus.ARMED,
     ReminderStatus.WAITING_FOR_EXIT,
-    ReminderStatus.COMPLETED,
     ReminderStatus.CANCELLED,
   ]),
   // DELETED is an alias for CANCELLED; same transitions apply.

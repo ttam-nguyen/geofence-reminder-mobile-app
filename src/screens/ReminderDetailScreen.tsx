@@ -28,7 +28,7 @@ const statusLabels: Record<ReminderStatus, string> = {
   [ReminderStatus.ARMED]: "Active",
   [ReminderStatus.ARRIVAL_PENDING]: "Arriving…",
   [ReminderStatus.TRIGGERED]: "Triggered",
-  [ReminderStatus.COMPLETED]: "Completed",
+
   [ReminderStatus.PAUSED]: "Paused",
   [ReminderStatus.CANCELLED]: "Cancelled",
   [ReminderStatus.DELETED]: "Deleted",
@@ -83,9 +83,10 @@ export function ReminderDetailScreen({ navigation, route }: Props) {
         onPress: () => {
           const updated: Reminder = {
             ...reminder,
-            status: ReminderStatus.COMPLETED,
+            status: ReminderStatus.TRIGGERED,
             completedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
+            triggeredAt: new Date().toISOString(),
           };
           store.save(updated).catch(() => {});
           navigation.goBack();
@@ -238,7 +239,7 @@ const statusColors: Record<ReminderStatus, string> = {
   [ReminderStatus.ARMED]: Colors.successGreen,
   [ReminderStatus.ARRIVAL_PENDING]: Colors.signalRed,
   [ReminderStatus.TRIGGERED]: Colors.danger,
-  [ReminderStatus.COMPLETED]: Colors.textMuted,
+
   [ReminderStatus.PAUSED]: Colors.waitingAmber,
   [ReminderStatus.CANCELLED]: Colors.danger,
   [ReminderStatus.DELETED]: Colors.danger,
