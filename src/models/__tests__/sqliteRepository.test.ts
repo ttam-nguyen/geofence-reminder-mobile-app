@@ -152,9 +152,9 @@ describe('SQLiteReminderRepository', () => {
   });
 
   describe('findActive', () => {
-    it('excludes COMPLETED, CANCELLED, and DELETED reminders', async () => {
+    it('excludes TRIGGERED, CANCELLED, and DELETED reminders', async () => {
       await repo.save(makeReminder({ id: 'active-1', title: 'Active', status: ReminderStatus.ARMED }));
-      await repo.save(makeReminder({ id: 'completed-1', title: 'Completed', status: ReminderStatus.COMPLETED }));
+      await repo.save(makeReminder({ id: 'triggered-1', title: 'Triggered', status: ReminderStatus.TRIGGERED }));
       await repo.save(makeReminder({ id: 'cancelled-1', title: 'Cancelled', status: ReminderStatus.CANCELLED }));
 
       const active = await repo.findActive();
@@ -162,13 +162,12 @@ describe('SQLiteReminderRepository', () => {
       expect(active[0]?.id).toBe('active-1');
     });
 
-    it('includes DRAFT, ARMED, WAITING_FOR_EXIT, ARRIVAL_PENDING, TRIGGERED, PAUSED', async () => {
+    it('includes DRAFT, ARMED, WAITING_FOR_EXIT, ARRIVAL_PENDING, PAUSED', async () => {
       const statuses: ReminderStatus[] = [
         ReminderStatus.DRAFT,
         ReminderStatus.ARMED,
         ReminderStatus.WAITING_FOR_EXIT,
         ReminderStatus.ARRIVAL_PENDING,
-        ReminderStatus.TRIGGERED,
         ReminderStatus.PAUSED,
       ];
 

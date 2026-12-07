@@ -16,7 +16,7 @@ export interface ReminderRepository {
   /** Delete a reminder by ID. Returns true if deleted, false if not found. */
   deleteById(id: string): Promise<boolean>;
 
-  /** Find all reminders that are active (not COMPLETED, CANCELLED, or DELETED). */
+  /** Find all reminders that are active (not TRIGGERED, CANCELLED, or DELETED). */
   findActive(): Promise<Reminder[]>;
 
   /** Find all reminders in a specific status. */
@@ -87,7 +87,7 @@ export class InMemoryReminderRepository implements ReminderRepository {
 
   async findActive(): Promise<Reminder[]> {
     const inactiveStatuses: ReminderStatus[] = [
-      ReminderStatus.COMPLETED,
+      ReminderStatus.TRIGGERED,
       ReminderStatus.CANCELLED,
       ReminderStatus.DELETED,
     ];

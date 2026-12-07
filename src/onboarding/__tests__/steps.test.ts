@@ -35,11 +35,12 @@ describe('ONBOARDING_PAGES', () => {
     }
   });
 
-  it('explains the 200 m radius and the two-minute wait on the second page', () => {
+  it('explains the 200 m radius and the arrival wait on the second page', () => {
     const how = ONBOARDING_PAGES[1];
-    // The radius is the page title, the wait is in the body.
+    // The radius is named on the page, and the body says the alert is not instant: the dwell wait is
+    // what stops a drive-past from firing the reminder.
     expect(`${how.title} ${how.body}`).toContain('200');
-    expect(how.body).toContain('two minutes');
+    expect(how.body.toLowerCase()).toMatch(/minute|wait|stay/);
   });
 
   it('names both permissions on the last page', () => {

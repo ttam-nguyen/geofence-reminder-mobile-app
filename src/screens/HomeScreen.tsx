@@ -8,6 +8,7 @@ import { Icon } from "../components/Icon";
 import { Reminder, ReminderStatus } from "../types/Reminder";
 import { Colors, Spacing, Typography, BorderRadius } from "../theme";
 import { PressableArea } from "../components/PressableArea";
+import { AdBanner } from "../components/AdBanner";
 import { store, getStoreVersion, storeReady } from "../stores/reminderStore";
 import { haversineDistance } from "../models/haversine";
 import { findSavedPlaceNear, listPlaces, type SavedPlace } from "../stores/placeStore";
@@ -42,9 +43,8 @@ const STATUS_PRIORITY: Record<ReminderStatus, number> = {
   [ReminderStatus.TRIGGERED]: 3,
   [ReminderStatus.PAUSED]: 4,
   [ReminderStatus.DRAFT]: 5,
-  [ReminderStatus.COMPLETED]: 6,
-  [ReminderStatus.CANCELLED]: 7,
-  [ReminderStatus.DELETED]: 8,
+  [ReminderStatus.CANCELLED]: 6,
+  [ReminderStatus.DELETED]: 7,
 };
 
 export interface SortContext {
@@ -121,7 +121,6 @@ export function HomeScreen({ onNavigateToCreate, onNavigateToDetail }: HomeScree
   const [places, setPlaces] = useState<SavedPlace[]>([]);
   // Finished work is grouped and closed by default, so the list shows what needs attention.
   const [showTriggered, setShowTriggered] = useState(false);
-  const [showCompleted, setShowCompleted] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -184,11 +183,7 @@ export function HomeScreen({ onNavigateToCreate, onNavigateToDetail }: HomeScree
   const matchingReminders = useMemo(() => {
     let items = reminders.filter(r => r.status !== ReminderStatus.DELETED);
 
-    if (statusFilter === ReminderStatus.TRIGGERED) {
-      items = items.filter(r => r.status === ReminderStatus.TRIGGERED);
-    } else if (statusFilter === ReminderStatus.COMPLETED) {
-      items = items.filter(r => r.status === ReminderStatus.COMPLETED);
-    } else if (statusFilter) {
+    if (statusFilter) {
       items = items.filter(r => r.status === statusFilter);
     }
 
@@ -204,22 +199,12 @@ export function HomeScreen({ onNavigateToCreate, onNavigateToDetail }: HomeScree
 
   /** Everything the user still has to act on. */
   const activeReminders = useMemo(
-    () =>
-      matchingReminders.filter(
-        reminder =>
-          reminder.status !== ReminderStatus.TRIGGERED &&
-          reminder.status !== ReminderStatus.COMPLETED,
-      ),
+    () => matchingReminders.filter(reminder => reminder.status !== ReminderStatus.TRIGGERED),
     [matchingReminders],
   );
 
   const triggeredReminders = useMemo(
     () => matchingReminders.filter(reminder => reminder.status === ReminderStatus.TRIGGERED),
-    [matchingReminders],
-  );
-
-  const completedReminders = useMemo(
-    () => matchingReminders.filter(reminder => reminder.status === ReminderStatus.COMPLETED),
     [matchingReminders],
   );
 
@@ -256,6 +241,9 @@ export function HomeScreen({ onNavigateToCreate, onNavigateToDetail }: HomeScree
 
   return (
     <SafeArea style={styles.container} edges={["left", "right"]}>
+      {/* Banner sits above everything else, inside the safe area so it never slides under a notch. */}
+      <AdBanner />
+
       {/* Search bar */}
       <View style={styles.searchContainer}>
         <TextInput
@@ -310,23 +298,6 @@ export function HomeScreen({ onNavigateToCreate, onNavigateToDetail }: HomeScree
               onToggle={() => setShowTriggered(value => !value)}
             >
               {triggeredReminders.map(reminder => (
-                <ReminderCard
-                  key={reminder.id}
-                  reminder={reminder}
-                  locationLabel={findSavedPlaceNear(places, reminder.latitude, reminder.longitude)?.name}
-                  onPress={handleCardPress}
-                  onOverflowPress={handleOverflow}
-                />
-              ))}
-            </CollapsibleGroup>
-
-            <CollapsibleGroup
-              title="Completed"
-              count={completedReminders.length}
-              expanded={showCompleted}
-              onToggle={() => setShowCompleted(value => !value)}
-            >
-              {completedReminders.map(reminder => (
                 <ReminderCard
                   key={reminder.id}
                   reminder={reminder}

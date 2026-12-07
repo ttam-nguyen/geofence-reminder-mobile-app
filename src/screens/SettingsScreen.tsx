@@ -1,7 +1,7 @@
 // Settings screen — full settings with notifications, permissions, privacy, and about sections.
 
 import React, { useState, useCallback, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, PermissionsAndroid, Platform, Share } from "react-native";
+import { View, Text, StyleSheet, ScrollView, PermissionsAndroid, Platform, Share, Alert } from "react-native";
 import { SafeAreaView as SafeArea } from "react-native-safe-area-context";
 import { Colors, Spacing, Typography, BorderRadius, PlatformConstants } from "../theme";
 import { PressableArea } from "../components/PressableArea";
@@ -17,6 +17,7 @@ import { DeveloperGeofenceControls, isDeveloperMode } from "../components/Develo
 import { APP_VERSION } from "../config/version";
 import { clearLogs, exportLogs, log } from "../services/logger";
 import { requestBackgroundLocationPermission } from "../services/geofencingService";
+import { showRewardedAd } from "../services/adService";
 import { openAppSettings } from "../utils/appSettings";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -64,6 +65,7 @@ export function SettingsScreen() {
   const [loading, setLoading] = useState(false);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const [backgroundLocationGranted, setBackgroundLocationGranted] = useState<boolean | null>(null);
+  const [supportVideoBusy, setSupportVideoBusy] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   React.useEffect(() => {
@@ -177,6 +179,30 @@ export function SettingsScreen() {
     },
     [updateNotificationChannel],
   );
+
+  // Load and show one rewarded video. No reward is granted yet, so the outcome is only
+  // acknowledged: the point of this row for now is to let a willing user support the app.
+  const handleWatchSupportVideo = useCallback(async () => {
+    if (supportVideoBusy) {
+      return;
+    }
+    setSupportVideoBusy(true);
+    try {
+      const result = await showRewardedAd();
+      if (result.earned) {
+        Alert.alert("Thank you", "That is one more minute of development. Thank you for watching.");
+      } else if (result.reason === "closed-early") {
+        Alert.alert("Video closed", "Watch to the end next time to support PinPing.");
+      } else {
+        Alert.alert(
+          "No video available",
+          "No video could be loaded right now. Please try again later.",
+        );
+      }
+    } finally {
+      setSupportVideoBusy(false);
+    }
+  }, [supportVideoBusy]);
 
   // Send a test notification.
 
@@ -301,6 +327,32 @@ export function SettingsScreen() {
           </View>
         </View>
         
+        <SectionDivider />
+
+        {/* Support — an optional way to help the app without paying. */}
+        <View style={styles.section}>
+          <SectionTitle>Support PinPing</SectionTitle>
+          <Text style={[Typography.caption, styles.supportBlurb]}>
+            PinPing is free and has no subscription. Watching a short video is an optional way to
+            support development.
+          </Text>
+          <PressableArea
+            testID="settings.support.watchVideo"
+            accessibilityLabel="Watch a video to support PinPing"
+            accessibilityRole="button"
+            accessibilityState={{ busy: supportVideoBusy, disabled: supportVideoBusy }}
+            disabled={supportVideoBusy}
+            onPress={() => {
+              void handleWatchSupportVideo();
+            }}
+            style={[styles.supportButton, styles.glassButton, supportVideoBusy && styles.supportButtonBusy]}
+          >
+            <Text style={styles.supportButtonText}>
+              {supportVideoBusy ? "Loading video…" : "Watch a video"}
+            </Text>
+          </PressableArea>
+        </View>
+
         <SectionDivider />
 
         {/* Permissions section */}
@@ -457,6 +509,22 @@ const styles = StyleSheet.create({
   },
   permissionButtonText: {
     ...Typography.bodySmall,
+    color: Colors.signalRed,
+  },
+  supportBlurb: {
+    marginBottom: Spacing.sm,
+  },
+  supportButton: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: Spacing.md,
+  },
+  supportButtonBusy: {
+    opacity: 0.6,
+  },
+  supportButtonText: {
+    ...Typography.body,
     color: Colors.signalRed,
   },
   switchTrack: {

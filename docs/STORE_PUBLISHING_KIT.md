@@ -252,12 +252,12 @@ exactly 2:1.
 
 | Field | Value |
 |---|---|
-| Current app version | ✅ `1.5.4` (`src/config/version.ts`, shown in Settings → About) |
-| `versionName` | 🔧 still static `"1.0"` in `android/app/build.gradle`; the installer reports 1.0 while the app says 1.5.4. Derive it from `APP_VERSION`. |
-| `versionCode` | 🔧 still `1`. Increment for every upload; Play rejects a repeated code. |
-| Play upload format | AAB: `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab` |
+| Current app version | ✅ `1.8.0` (`src/config/version.ts`, shown in Settings → About) |
+| `versionName` | ✅ derived from `APP_VERSION` in `android/app/build.gradle` (`appVersionName()`) |
+| `versionCode` | ✅ derived from the same string (`appVersionCode()`: 1.8.0 → `1008000`). Bumping `APP_VERSION` always produces a new code, so Play cannot see a repeat. |
+| Play upload format | AAB: `./deploy-release.sh --upload` → `android/app/build/outputs/bundle/release/app-release.aab`. It refuses to run while the four `PINPING_UPLOAD_*` properties are missing or still hold placeholder values, and it rejects placeholders by name. |
 | Sideload APK | ✅ `./deploy-release.sh` (no `--diagnostics`) |
-| Signing | 🔧 release currently uses `signingConfigs.debug`. A Play upload needs an upload key you control: create a keystore, move it out of the repo, and record the password in your password manager. Existing installs signed with the debug key can only be updated by a build signed with the same key — decide this before the first public release. |
+| Signing | 🔧 release falls back to `signingConfigs.debug` until the four `PINPING_UPLOAD_*` properties exist in `~/.gradle/gradle.properties`; `./deploy-release.sh --upload` refuses to build without them. A Play upload needs an upload key you control: create a keystore, move it out of the repo, and record the password in your password manager. Existing installs signed with the debug key can only be updated by a build signed with the same key — decide this before the first public release. |
 
 ---
 
@@ -271,11 +271,14 @@ exactly 2:1.
 | `POST_NOTIFICATIONS` | To show the arrival alert | "PinPing sends one notification when you arrive." |
 | `INTERNET` | Map tiles and address search | "Used for the map and for address search only." |
 | `VIBRATE` | Optional vibration with the alert | — |
-| `SCHEDULE_EXACT_ALARM` | 🔧 declared but unused | **Remove** |
-| `USE_EXACT_ALARM` | 🔧 declared but unused, and Play restricts it to alarm and calendar apps | **Remove** |
+| `SCHEDULE_EXACT_ALARM` | ✅ removed. notifee's core AAR declares it; the app manifest strips it with `tools:node="remove"` because every notification is posted immediately on a geofence transition | — |
+| `USE_EXACT_ALARM` | ✅ removed, same mechanism | — |
+| `com.google.android.gms.permission.AD_ID` | Added by the Google Mobile Ads SDK. Required to serve ads on Android 13+ | "The advertising ID is used by Google AdMob to select and measure ads." |
+| `ACCESS_ADSERVICES_*` | Added by the Google Mobile Ads SDK (Privacy Sandbox) | — |
 
-Removing the two alarm permissions is required for a smooth review: Play asks for a written
-justification for exact alarms, and "reminders that fire when you arrive" does not qualify.
+The two alarm permissions stay stripped: Play asks for a written justification for exact alarms, and
+"reminders that fire when you arrive" does not qualify. If a future feature schedules a notification
+to an exact time, remove the `tools:node="remove"` lines and answer the justification question.
 
 ### Background location declaration (Play Console → App content → Sensitive permissions)
 
@@ -294,6 +297,95 @@ The console also asks for a short screen-recorded video showing the permission p
 feature working. Script: show Settings → Location → Allow all the time; show a saved place; drive or
 walk into it; show the notification arriving with the app closed. 30 to 60 seconds, no voice needed.
 
+
+---
+
+## 5a. Advertising (AdMob) — current integration
+
+One banner, at the top of **Home** only. The Map screen carries no ad: a banner there covered the
+map and the sheet in the one place the user goes to look at a place. Nothing else: no interstitials,
+no app-open ads, no native ads. Settings has one optional rewarded video
+("Support PinPing by watching an ad").
+
+### Identifiers
+
+These live in code and in `app.json`. Keep them in one place: do not paste them into other files.
+
+| Item | Value | Where |
+|---|---|---|
+| AdMob publisher ID | `pub-9921428498185996` | Both IDs below share it, which is the check that they belong to the same account |
+| AdMob App ID | `ca-app-pub-9921428498185996~6953964038` | `app.json` → `react-native-google-mobile-ads.android_app_id`. Also injected into the merged manifest as `com.google.android.gms.ads.APPLICATION_ID` at build time |
+| Banner unit (Home) | `ca-app-pub-9921428498185996/4368822431` | `src/services/adService.ts` → `HOME_MAP_BANNER_UNIT_ID` |
+| SDK | `react-native-google-mobile-ads` 17.4.0, Google Mobile Ads Android SDK 25.5.0 (pulled transitively — do **not** add `play-services-ads` to `app/build.gradle` by hand) | `package.json` |
+| Format | `BannerAdSize.LARGE_ANCHORED_ADAPTIVE_BANNER` | `src/components/AdBanner.tsx` |
+
+### Before the first public upload
+
+1. ✅ **Test mode is off.** `src/services/adService.ts` sets `USE_TEST_ADS = false`, so the real
+   banner (`4368822431`) and rewarded (`4010998707`) units are used. Verified on the emulator: the SDK
+   logged `This request is sent from a test device` and served a creative.
+2. ✅ **Owner device allow-listed.** `TEST_DEVICE_IDENTIFIERS` holds the Nothing Phone 3a Pro hash, so
+   that phone keeps receiving test ads in production. Emulators are treated as test devices by the
+   SDK and need no entry.
+
+   **The hash is derived from the device AND the signing certificate.** Moving from the debug keystore
+   to the upload keystore changed it (`AAB5BEEE…` → `899142AC…`), and for a few minutes the phone
+   collected one real impression before the new hash was added. Whenever the signing key changes, look
+   for `Use RequestConfiguration.Builder().setTestDeviceIds(Arrays.asList("<HASH>"))` in logcat and
+   update this list in the same commit.
+
+   **Verify it took effect:** the SDK must log `This request is sent from a test device` and the
+   banner must read `Test Ad`. A real creative on your own device means the allow-list missed.
+3. **Host `app-ads.txt`.** See below.
+4. **Publish the privacy policy** (§7) with the AdMob paragraph included.
+5. **Answer "Contains ads" = Yes** in Play → App content, and update Data safety (§6) as shown there.
+6. **Content rating**: answer "Ads" = Yes in the IARC questionnaire (§9). The expected rating stays
+   Everyone.
+
+### `app-ads.txt` for `mytechvalet.net`
+
+AdMob requires a plain-text file at the root of the developer website listed on the Play listing:
+
+```
+https://mytechvalet.net/app-ads.txt
+```
+
+Content — one line, the publisher ID from the table above (`pub-9921428498185996`):
+
+```
+google.com, pub-9921428498185996, DIRECT, f08c47fec0942fa0
+```
+
+Then set the **developer website** in Play Console → Store settings to `https://mytechvalet.net`, and
+in AdMob → App settings press **Verify app**. Verification can take 24 hours.
+
+The domain can be changed later: add the new domain to AdMob and to the Play listing, and keep the
+old `app-ads.txt` live for 30 days so existing verification does not lapse. Reusing
+`mytechvalet.net` now costs nothing and needs no purchase.
+
+### Why ads fail on a filtered network (known, not a bug)
+
+`Ad failed to load : 0` (`error-code-internal-error`) together with
+`Consent info update unavailable: Error making request` is what the app logs when Google's ad and
+consent domains are unreachable. Verify with:
+
+```bash
+adb shell "ping -c 1 -W 2 googleads.g.doubleclick.net"
+```
+
+A reply from `127.0.0.1` means the phone's DNS is sinkholing ad domains (Private DNS, a Pi-hole, or a
+router-level blocklist). The integration is fine; test on mobile data or with Private DNS off. This
+was the state on the Nothing Phone 3a Pro on 2026-12-07.
+
+### Diagnostics
+
+Every ad failure is written to the local diagnostics log under the `ads` tag, so
+`scripts/pull-diagnostics.sh` shows whether the SDK initialised and what the ad server answered:
+
+```bash
+./scripts/pull-diagnostics.sh
+```
+
 ---
 
 ## 6. Data safety and privacy labels
@@ -308,10 +400,16 @@ walk into it; show the notification arriving with the app closed. 30 to 60 secon
 | Personal info | **No** |
 | Financial info, health, messages, photos, files, contacts, calendar | **No** |
 | App info and performance (crash logs, diagnostics) | **No** — PinPing has no crash reporter and no analytics |
-| Device or other IDs | **No** |
+| Device or other IDs | **Yes** — the Google Mobile Ads SDK reads the advertising ID to select and measure ads. See the AdMob rows below. |
+| App activity → Advertising or marketing | **No** — the app itself records nothing about ad views |
 | Is all collected data encrypted in transit? | **Yes** (HTTPS to Nominatim and to the map tile service) |
 | Can users request data deletion? | **Yes** — deleting a reminder, or uninstalling the app, removes the data. There is no server copy. |
 | Do you have a privacy policy? | **Yes** (§7) |
+
+Ads: the app displays banner ads through the Google Mobile Ads SDK (AdMob). The SDK collects the
+advertising ID and technical device information to select and measure ads; this app never receives
+that data. Declare **Device or other IDs → Collected: Yes, Shared: Yes (Google AdMob), Purpose:
+Advertising or marketing, Required: No** and **App activity → no**.
 
 Note for the reviewer: the map is Google Maps on Android through `react-native-maps`; map tiles are
 fetched by Google. Address search uses OpenStreetMap Nominatim. Both are named in the policy.
@@ -323,7 +421,7 @@ fetched by Google. Address search uses OpenStreetMap Nominatim. Both are named i
 | Data linked to the user | **None** |
 | Data not linked to the user | **Location** (coarse and precise) — used for app functionality, not tracking |
 | Tracking | **No** |
-| Third-party SDKs that collect data | Google Maps SDK (map rendering); note it in the review notes |
+| Third-party SDKs that collect data | Google Maps SDK (map rendering); Google Mobile Ads SDK (advertising ID, ad delivery). Note both in the review notes |
 
 ---
 
@@ -451,7 +549,7 @@ We may update these terms with the app. Contact: support@pinping.example.
 | Users can interact or communicate | No |
 | Shares location with other users | No |
 | Purchases | No |
-| Ads | No |
+| Ads | **Yes** — banner ads on the Home and Map screens. The rating stays Everyone / 3+ |
 | Unrestricted web access | No — the app loads map tiles and address search only |
 | Expected rating | Everyone / 3+ |
 
@@ -495,8 +593,8 @@ Strings to hand to a translator (one per line, no context needed):
 Code changes
 
 - [x] ✅ Launcher label `PinPing` (v1.8.0); the store listing name is `PinPing` as well
-- [ ] 🔧 Remove `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM` from `AndroidManifest.xml`
-- [ ] 🔧 Derive `versionName`/`versionCode` from `src/config/version.ts`, increment the code per upload
+- [x] ✅ `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM` stripped from the merged manifest (`tools:node="remove"`)
+- [x] ✅ `versionName`/`versionCode` derived from `src/config/version.ts` (1.8.0 → `1008000`), so a version bump always yields a new code
 - [ ] 🔧 Create a real upload keystore; stop signing release with `signingConfigs.debug`
 - [x] ✅ Re-cut `ic_launcher_foreground.png` so the exterior is transparent (flat 2D icon set installed)
 - [ ] 🔧 Add a monochrome notification small icon; `ArrivalNotifier` currently uses the coloured app icon, which Android renders as a white blob
@@ -506,10 +604,25 @@ Assets
 
 - [x] ✅ 512 × 512 Play icon, no alpha (`store/icon/pinping-play-icon-512.png`)
 - [ ] ⬜ 1024 × 500 feature graphic
-- [x] ✅ Five phone screenshots captured, `store/screenshots/*-play.png` (1080 × 2160)
-- [ ] ⬜ Headline overlays added to those five frames
+- [x] ✅ Final listing art in `store/listing/`: four phone screenshots with headline overlays, plus the feature graphic
+- [x] ✅ Feature graphic resized to the required 1024 × 500 (`store/listing/feature-graphic-1024x500.jpeg`); the supplied file was 1488 × 720, which Play rejects
+- [x] ✅ Upload-ready copies collected in `store/listing-upload/`
+- [ ] ⬜ The screenshots predate the ad banner, so the Home frame no longer matches the shipping UI — refresh when a device is available (Map is unaffected: it carries no ad)
 - [ ] ⬜ Arrival-notification frame captured on a field test
 - [ ] ⬜ App Store 6.9-inch screenshots, only when an iOS build exists
+
+Ads (AdMob) — §5a
+
+- [x] ✅ SDK integrated (`react-native-google-mobile-ads` 17.4.0, Google Mobile Ads 25.5.0)
+- [x] ✅ App ID in `app.json`; banner unit wired into Home and Map
+- [x] ✅ `USE_TEST_ADS = false`; real banner and rewarded units in use
+- [x] ✅ Owner device hash allow-listed in `TEST_DEVICE_IDENTIFIERS`
+- [x] ✅ `https://mytechvalet.net/app-ads.txt` live: HTTP 200, `text/plain`, no redirects, correct line
+- [ ] ⬜ Press **Verify app** in AdMob → App settings (needs the domain set on the listing first)
+- [ ] ⬜ Set the Play listing developer website to `https://mytechvalet.net`
+- [ ] ⬜ Play → App content: "Contains ads" = **Yes**; Data safety updated for the advertising ID
+- [ ] ⬜ Content rating: "Ads" = **Yes**
+- [x] ✅ Rewarded unit `4010998707` created and wired to Settings → Support PinPing
 
 Store console
 
@@ -524,5 +637,6 @@ Store console
 Text
 
 - [ ] ⬜ Replace every `*@pinping.example` address with a real mailbox
+- [ ] ⬜ Add the AdMob paragraph (§5a) to the hosted privacy policy
 - [ ] ⬜ Read §2 and §7 aloud once for tone and for translation quality
 - [ ] ⬜ Decide whether "PinPing" needs a trademark search in your main markets before launch

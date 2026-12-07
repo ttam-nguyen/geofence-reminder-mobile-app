@@ -83,7 +83,6 @@ export function processGeofenceEvent(
       break;
     }
 
-    case ReminderStatus.COMPLETED:
     case ReminderStatus.PAUSED:
     case ReminderStatus.CANCELLED:
     case ReminderStatus.DELETED: {

@@ -161,7 +161,9 @@ function toReminder(row: Record<string, Scalar>): Reminder {
     locationName: (row.locationName as string) || null,
     radiusMeters: row.radiusMeters as number,
     locationSource: row.locationSource as Reminder['locationSource'],
-    status: row.status as ReminderStatus,
+    // A build before the COMPLETED fold could have written 'COMPLETED'. Treat it as TRIGGERED
+    // so an upgraded install does not show a status the app no longer knows.
+    status: (row.status === 'COMPLETED' ? ReminderStatus.TRIGGERED : row.status) as ReminderStatus,
     createdAt: row.createdAt as string,
     updatedAt: row.updatedAt as string,
     triggeredAt: (row.triggeredAt as string) || null,
@@ -249,7 +251,7 @@ export class SQLiteReminderRepository implements ReminderRepository {
   async findActive(): Promise<Reminder[]> {
     await ensureSchema();
     const result = await getDatabase().execute(
-      "SELECT * FROM reminders WHERE status NOT IN ('COMPLETED', 'CANCELLED', 'DELETED')",
+      "SELECT * FROM reminders WHERE status NOT IN ('TRIGGERED', 'COMPLETED', 'CANCELLED', 'DELETED')",
     );
     return toReminders(result);
   }

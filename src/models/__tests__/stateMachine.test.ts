@@ -14,41 +14,38 @@ describe('stateMachine', () => {
       }
     });
 
-    it('has exactly 25 valid transitions (counting edges, including ARRIVAL_PENDING)', () => {
+    it('has exactly 18 valid transitions (counting edges, including ARRIVAL_PENDING)', () => {
       let total = 0;
       for (const destinations of Object.values(VALID_TRANSITIONS)) {
         total += destinations.size;
       }
-      expect(total).toBe(25);
+      expect(total).toBe(18);
     });
 
-    it('defines DRAFT transitions: ARMED, WAITING_FOR_EXIT, COMPLETED, CANCELLED, PAUSED', () => {
+    it('defines DRAFT transitions: ARMED, WAITING_FOR_EXIT, CANCELLED, PAUSED', () => {
       const draft = VALID_TRANSITIONS[ReminderStatus.DRAFT];
       expect(draft.has(ReminderStatus.ARMED)).toBe(true);
       expect(draft.has(ReminderStatus.WAITING_FOR_EXIT)).toBe(true);
-      expect(draft.has(ReminderStatus.COMPLETED)).toBe(true);
       expect(draft.has(ReminderStatus.CANCELLED)).toBe(true);
       expect(draft.has(ReminderStatus.PAUSED)).toBe(true);
-      expect(draft.size).toBe(5);
+      expect(draft.size).toBe(4);
     });
 
-    it('defines WAITING_FOR_EXIT transitions: ARMED, COMPLETED, CANCELLED, PAUSED', () => {
+    it('defines WAITING_FOR_EXIT transitions: ARMED, CANCELLED, PAUSED', () => {
       const wfe = VALID_TRANSITIONS[ReminderStatus.WAITING_FOR_EXIT];
       expect(wfe.has(ReminderStatus.ARMED)).toBe(true);
-      expect(wfe.has(ReminderStatus.COMPLETED)).toBe(true);
       expect(wfe.has(ReminderStatus.CANCELLED)).toBe(true);
       expect(wfe.has(ReminderStatus.PAUSED)).toBe(true);
-      expect(wfe.size).toBe(4);
+      expect(wfe.size).toBe(3);
     });
 
-    it('defines ARMED transitions: TRIGGERED, ARRIVAL_PENDING, COMPLETED, CANCELLED, PAUSED', () => {
+    it('defines ARMED transitions: TRIGGERED, ARRIVAL_PENDING, CANCELLED, PAUSED', () => {
       const armed = VALID_TRANSITIONS[ReminderStatus.ARMED];
       expect(armed.has(ReminderStatus.TRIGGERED)).toBe(true);
       expect(armed.has(ReminderStatus.ARRIVAL_PENDING)).toBe(true);
-      expect(armed.has(ReminderStatus.COMPLETED)).toBe(true);
       expect(armed.has(ReminderStatus.CANCELLED)).toBe(true);
       expect(armed.has(ReminderStatus.PAUSED)).toBe(true);
-      expect(armed.size).toBe(5);
+      expect(armed.size).toBe(4);
     });
 
     it('defines ARRIVAL_PENDING transitions: TRIGGERED, ARMED', () => {
@@ -58,17 +55,9 @@ describe('stateMachine', () => {
       expect(ap.size).toBe(2);
     });
 
-    it('defines TRIGGERED as terminal: only COMPLETED', () => {
+    it('defines TRIGGERED as terminal: no outgoing transitions', () => {
       const triggered = VALID_TRANSITIONS[ReminderStatus.TRIGGERED];
-      expect(triggered.has(ReminderStatus.COMPLETED)).toBe(true);
-      expect(triggered.size).toBe(1);
-    });
-
-    it('defines COMPLETED transitions: DRAFT, CANCELLED', () => {
-      const completed = VALID_TRANSITIONS[ReminderStatus.COMPLETED];
-      expect(completed.has(ReminderStatus.DRAFT)).toBe(true);
-      expect(completed.has(ReminderStatus.CANCELLED)).toBe(true);
-      expect(completed.size).toBe(2);
+      expect(triggered.size).toBe(0);
     });
 
     it('defines CANCELLED transition: DRAFT', () => {
@@ -77,13 +66,12 @@ describe('stateMachine', () => {
       expect(cancelled.size).toBe(1);
     });
 
-    it('defines PAUSED transitions: ARMED, WAITING_FOR_EXIT, COMPLETED, CANCELLED', () => {
+    it('defines PAUSED transitions: ARMED, WAITING_FOR_EXIT, CANCELLED', () => {
       const paused = VALID_TRANSITIONS[ReminderStatus.PAUSED];
       expect(paused.has(ReminderStatus.ARMED)).toBe(true);
       expect(paused.has(ReminderStatus.WAITING_FOR_EXIT)).toBe(true);
-      expect(paused.has(ReminderStatus.COMPLETED)).toBe(true);
       expect(paused.has(ReminderStatus.CANCELLED)).toBe(true);
-      expect(paused.size).toBe(4);
+      expect(paused.size).toBe(3);
     });
 
     it('defines DELETED (alias for CANCELLED) transitions: DRAFT', () => {
@@ -140,9 +128,8 @@ describe('stateMachine', () => {
       expect(isValidTransition(ReminderStatus.DRAFT, ReminderStatus.ARRIVAL_PENDING)).toBe(false);
       expect(isValidTransition(ReminderStatus.TRIGGERED, ReminderStatus.ARMED)).toBe(false);
       expect(isValidTransition(ReminderStatus.TRIGGERED, ReminderStatus.CANCELLED)).toBe(false);
-      expect(isValidTransition(ReminderStatus.COMPLETED, ReminderStatus.ARMED)).toBe(false);
-      expect(isValidTransition(ReminderStatus.COMPLETED, ReminderStatus.WAITING_FOR_EXIT)).toBe(false);
-      expect(isValidTransition(ReminderStatus.COMPLETED, ReminderStatus.TRIGGERED)).toBe(false);
+      expect(isValidTransition(ReminderStatus.TRIGGERED, ReminderStatus.PAUSED)).toBe(false);
+      expect(isValidTransition(ReminderStatus.TRIGGERED, ReminderStatus.TRIGGERED)).toBe(false);
       expect(isValidTransition(ReminderStatus.CANCELLED, ReminderStatus.ARMED)).toBe(false);
       expect(isValidTransition(ReminderStatus.PAUSED, ReminderStatus.ARRIVAL_PENDING)).toBe(false);
     });

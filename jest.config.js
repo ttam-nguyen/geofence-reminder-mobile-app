@@ -10,6 +10,7 @@ module.exports = {
     '^sqliteAdapter$': '<rootDir>/__mocks__/sqliteAdapterMock.js',
     '^../stores/reminderStore$': '<rootDir>/__mocks__/reminderStoreMock.js',
     '^react-native-maps$': '<rootDir>/__mocks__/react-native-maps.js',
+    '^react-native-google-mobile-ads$': '<rootDir>/__mocks__/react-native-google-mobile-ads.js',
     '^react-native-geolocation-service$': '<rootDir>/__mocks__/react-native-geolocation-service.js',
     '^@react-native-community/geolocation$': '<rootDir>/__mocks__/@react-native-community+geolocation.js',
   },

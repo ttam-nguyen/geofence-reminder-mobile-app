@@ -23,22 +23,22 @@ export interface OnboardingPage {
 export const ONBOARDING_PAGES: OnboardingPage[] = [
   {
     id: 'value',
-    title: 'PinPing reminds you when you reach a place',
-    body: 'Pick a place. Write a short reminder. Close the app. PinPing tells you when you get there.',
-    image: require('../assets/onboarding/page-1-home.png'),
+    title: 'PinPing reminds you when you arrive',
+    body: 'Create a reminder and pin it to a place. PinPing will send you a notification shortly after you get there.',
+    image: require('../assets/onboarding/page-3-create.png'),
   },
   {
     id: 'how',
-    title: 'A circle of about 200 metres',
-    body: 'Each reminder covers a small area around the place. PinPing waits about two minutes after you arrive, so it does not alert you when you drive past.',
+    title: 'A 200-meter arrival zone',
+    body: 'After you stay within 200 meters of your pinned spot for a couple of minutes, PinPing sends an alert straight to your phone.',
     image: require('../assets/onboarding/page-2-map.png'),
   },
   {
     id: 'permissions',
     title: 'Two permissions make it work',
-    body: 'Notifications send the alert. Location set to “all the time” lets PinPing notice arrivals while the app is closed. Nothing leaves your phone.',
-    image: require('../assets/onboarding/page-3-create.png'),
-    footnote: 'You can change both later in Settings.',
+    body: 'Notifications deliver your alerts. Location set to “Always” lets PinPing detect arrivals even when the app is closed. Your location never leaves your phone.',
+    image: require('../assets/onboarding/page-1-home.png'),
+    footnote: 'You can change both anytime in Settings.',
   },
 ];
 

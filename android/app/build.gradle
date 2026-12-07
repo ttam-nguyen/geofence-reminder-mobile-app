@@ -71,6 +71,49 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/**
+ * Version numbers come from src/config/version.ts so the installer, the About screen and the Play
+ * listing cannot disagree. `versionCode` is derived from the same string: Play refuses a repeated
+ * code, so a bump of APP_VERSION always produces a new code (1.8.0 -> 1008000).
+ */
+def appVersionName() {
+    def match = new File(rootProject.projectDir, '../src/config/version.ts').text =~ /APP_VERSION\s*=\s*'([^']+)'/
+    return match.find() ? match.group(1) : '0.0.0'
+}
+
+def appVersionCode() {
+    def parts = appVersionName().tokenize('.')
+    if (parts.size() < 3) return 1
+    return parts[0].toInteger() * 1000000 + parts[1].toInteger() * 1000 + parts[2].toInteger()
+}
+
+/**
+ * Upload keystore. Credentials live in ~/.gradle/gradle.properties (outside the repo) as
+ * PINPING_UPLOAD_STORE_FILE / _STORE_PASSWORD / _KEY_ALIAS / _KEY_PASSWORD.
+ *
+ * When those properties are absent — a fresh clone, CI without secrets — release builds fall back to
+ * the debug key so `./deploy-release.sh` keeps working for field testing. A Play upload must never be
+ * built from that fallback, which is why deploy-release.sh checks the flag below.
+ */
+def uploadKeystoreProperties = ["PINPING_UPLOAD_STORE_FILE", "PINPING_UPLOAD_STORE_PASSWORD",
+                                "PINPING_UPLOAD_KEY_ALIAS", "PINPING_UPLOAD_KEY_PASSWORD"]
+def hasUploadKeystore = uploadKeystoreProperties.every { project.hasProperty(it) }
+
+// The first version of this block was documented with placeholder values in the *project* gradle
+// properties, and those placeholders were pasted in as real values. A keystore that cannot be read
+// fails deep inside :app:packageRelease with "keystore password was incorrect", which reads like a
+// wrong password rather than an unfinished setup. Reject the placeholders up front instead.
+if (hasUploadKeystore) {
+    def placeholders = ["your-store-password", "your-key-password", "CHANGEME", "<password>"]
+    def suspicious = uploadKeystoreProperties.findAll { placeholders.contains(project.property(it)) }
+    if (!suspicious.isEmpty()) {
+        throw new GradleException(
+            "Upload keystore is configured with placeholder values for: ${suspicious.join(', ')}.\n" +
+            "Put the real values in ~/.gradle/gradle.properties, never in the repo's android/gradle.properties.")
+    }
+}
+project.ext.hasUploadKeystore = hasUploadKeystore
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -81,8 +124,8 @@ android {
         applicationId "com.gpsreminder"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode()
+        versionName appVersionName()
         manifestPlaceholders = [googleMapsApiKey: project.findProperty('GOOGLE_MAPS_API_KEY') ?: '']
     }
     signingConfigs {
@@ -91,6 +134,14 @@ android {
             storePassword 'android'
             keyAlias 'androiddebugkey'
             keyPassword 'android'
+        }
+        if (hasUploadKeystore) {
+            release {
+                storeFile file(project.property("PINPING_UPLOAD_STORE_FILE"))
+                storePassword project.property("PINPING_UPLOAD_STORE_PASSWORD")
+                keyAlias project.property("PINPING_UPLOAD_KEY_ALIAS")
+                keyPassword project.property("PINPING_UPLOAD_KEY_PASSWORD")
+            }
         }
     }
     buildTypes {
@@ -101,9 +152,8 @@ android {
             // Debuggable only when built with `-Pdiagnostics`, so `adb run-as` can read the app
             // database during field testing. Default builds stay non-debuggable.
             debuggable project.hasProperty("diagnostics")
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // The upload key when its properties exist, otherwise the debug key so field builds work.
+            signingConfig hasUploadKeystore ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

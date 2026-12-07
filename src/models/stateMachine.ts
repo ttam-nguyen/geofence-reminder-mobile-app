@@ -1,5 +1,5 @@
 // State machine — transition validator for the Reminder lifecycle.
-// Defines all 21 valid state transitions from the product spec.
+// COMPLETED was folded into TRIGGERED: one terminal state instead of two.
 
 import { ReminderStatus } from '../types/Reminder';
 
@@ -29,9 +29,9 @@ export const VALID_TRANSITIONS: Record<ReminderStatus, ReadonlySet<ReminderStatu
     ReminderStatus.TRIGGERED,
     ReminderStatus.ARMED,
   ]),
-  [ReminderStatus.TRIGGERED]: new Set([
-    ReminderStatus.PAUSED,
-  ]),
+  // TRIGGERED is terminal: the alert has fired and the reminder is finished work. Editing a
+  // triggered reminder creates a fresh DRAFT instead of mutating this one.
+  [ReminderStatus.TRIGGERED]: new Set([]),
 
   [ReminderStatus.CANCELLED]: new Set([
     ReminderStatus.DRAFT,

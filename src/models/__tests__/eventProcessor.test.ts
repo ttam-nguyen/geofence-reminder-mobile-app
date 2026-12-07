@@ -75,16 +75,6 @@ describe('processGeofenceEvent', () => {
     expect(result.transitioned).toBe(false);
   });
 
-  it('COMPLETED ignores all events', () => {
-    const enterResult = processGeofenceEvent(ReminderStatus.COMPLETED, GeofenceEventType.ENTER);
-    expect(enterResult.newStatus).toBe(ReminderStatus.COMPLETED);
-    expect(enterResult.transitioned).toBe(false);
-
-    const exitResult = processGeofenceEvent(ReminderStatus.COMPLETED, GeofenceEventType.EXIT);
-    expect(exitResult.newStatus).toBe(ReminderStatus.COMPLETED);
-    expect(exitResult.transitioned).toBe(false);
-  });
-
   it('PAUSED ignores all events', () => {
     const enterResult = processGeofenceEvent(ReminderStatus.PAUSED, GeofenceEventType.ENTER);
     expect(enterResult.newStatus).toBe(ReminderStatus.PAUSED);

@@ -14,6 +14,43 @@ if [ "${1:-}" = "--diagnostics" ]; then
   echo "=== Diagnostics build: release APK will be debuggable ==="
 fi
 
+# A Play upload must be signed with the upload key. Without those properties gradle silently falls
+# back to the debug key, which Play rejects — and worse, installs built with a different signature
+# cannot be updated. Refuse early instead of producing an unusable bundle.
+if [ "${1:-}" = "--upload" ]; then
+  UPLOAD_PROPS="$HOME/.gradle/gradle.properties"
+  MISSING=""
+  for KEY in PINPING_UPLOAD_STORE_FILE PINPING_UPLOAD_STORE_PASSWORD PINPING_UPLOAD_KEY_ALIAS PINPING_UPLOAD_KEY_PASSWORD; do
+    grep -q "^${KEY}=" "$UPLOAD_PROPS" 2>/dev/null || MISSING="${MISSING} ${KEY}"
+  done
+  if [ -n "$MISSING" ]; then
+    echo "ERROR: refusing to build an upload bundle. Missing in $UPLOAD_PROPS:${MISSING}" >&2
+    echo "See docs/STORE_PUBLISHING_KIT.md section 4." >&2
+    exit 1
+  fi
+  echo "=== Upload build: signed with the upload key ==="
+
+  # A Play upload is an AAB, not an APK, and it is not installed on a device. The React Native gradle
+  # plugin produces the JS bundle and assets for the release bundle itself, so this path stops here.
+  echo "=== Step 1: Bundle AAB for Play ==="
+  cd android
+  ./gradlew bundleRelease
+  cd ..
+
+  AAB=$(find android/app/build/outputs/bundle/release -name "*.aab" | head -1)
+  if [ -z "$AAB" ]; then
+    echo "ERROR: no .aab produced in android/app/build/outputs/bundle/release/" >&2
+    exit 1
+  fi
+
+  echo "=== Bundle ready ==="
+  echo "File    : $ROOT/$AAB"
+  echo "Size    : $(du -h "$AAB" | cut -f1)"
+  echo "Version : $(grep -oE "[0-9]+\.[0-9]+\.[0-9]+" src/config/version.ts | head -1)"
+  echo "Upload to Play Console → Testing → Open testing → Create new release."
+  exit 0
+fi
+
 # Fail loudly if the working tree is older than the code the user expects to test.
 echo "=== Source version ==="
 grep "APP_VERSION" src/config/version.ts
