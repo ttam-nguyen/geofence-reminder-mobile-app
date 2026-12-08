@@ -16,6 +16,9 @@ It is a character, not a product feature, so the copy never has to explain it.
 
 ## 0. Before you use this document
 
+This file holds the *content*: copy, policy text, answers. For the *sequence* — which screen to open,
+in which order, and what blocks a rollout — follow `docs/LAUNCH_RUNBOOK.md`.
+
 This file is a working draft, not a submission pack. If you are an agent asked to fill in the store
 console, a listing form or a translation hand-off from it, **confirm the following with the owner
 first and stop at anything that is not confirmed**. Do not invent values for the open fields, and do
@@ -81,7 +84,8 @@ Rules for filling anything in from this document:
 | Content type | ⬜ No ads, no in-app purchases, no accounts | Play: App content |
 | Contact email | ⬜ `support@pinping.example` — replace with a mailbox you actually read | Play + App Store |
 | Support URL | ⬜ a page with a contact address | required by both stores |
-| Privacy policy URL | ⬜ host `§7` below at a stable URL | required by both stores |
+| Privacy policy URL | ⬜ host `§7` below, or the plain-English `docs/PRIVACY_POLICY.md`, at a stable URL | required by both stores |
+| In-app privacy page | ✅ Settings → Privacy & security (`PrivacySecurityScreen`) | what the stores expect to find inside the app |
 | Marketing URL | ⬜ optional | |
 | Default language | ✅ English | |
 | Additional languages | ⬜ see §11 | |
@@ -363,6 +367,35 @@ The domain can be changed later: add the new domain to AdMob and to the Play lis
 old `app-ads.txt` live for 30 days so existing verification does not lapse. Reusing
 `mytechvalet.net` now costs nothing and needs no purchase.
 
+### Why one unit shows "Test Ad" while another serves real ads
+
+Each ad unit builds inventory **independently**. AdMob's Publisher FAQ says a newly registered app
+takes "up to an hour and a few ad requests" before inventory is ready, and a newly created ad unit can
+behave the same way; in practice it can run to a day or two. During that window a brand-new unit can
+return a `Test Ad` placeholder while an older unit on the same app and the same build serves real ads.
+It resolves on its own.
+
+This is not a code difference: both units come from the same flag. Confirm with the log line written at
+initialisation:
+
+```
+[ads] Mobile Ads SDK initialised { testMode: false,
+  banner: 'ca-app-pub-9921428498185996/4368822431',
+  rewarded: 'ca-app-pub-9921428498185996/4010998707' }
+```
+
+To tell the two possible causes apart, look for the device-level line in the same session:
+
+```bash
+adb logcat | grep -i "test device"
+```
+
+- **Line present** (`This request is sent from a test device`) → the allow-list is the cause, and it
+  affects the banner too. If the banner is simultaneously real, the hash is stale: read the current one
+  from `setTestDeviceIds(Arrays.asList("<HASH>"))` and update `TEST_DEVICE_IDENTIFIERS`.
+- **Line absent** → the device is receiving real traffic and the `Test Ad` creative came from the unit
+  still building inventory. Nothing to fix; request it again in an hour.
+
 ### Why ads fail on a filtered network (known, not a bug)
 
 `Ad failed to load : 0` (`error-code-internal-error`) together with
@@ -626,7 +659,9 @@ Ads (AdMob) — §5a
 
 Store console
 
-- [ ] ⬜ Privacy policy hosted at a public URL (§7, entity filled in)
+- [ ] ⬜ Privacy policy hosted at a public URL (`docs/PRIVACY_POLICY.md`, entity filled in)
+- [x] ✅ In-app Privacy & security page: what is stored, policy links, ad consent, three deletion paths
+- [ ] ⬜ Set `PRIVACY_POLICY_URL` and `TERMS_URL` in `src/config/legal.ts` to the live URLs (until then the buttons refuse to open)
 - [ ] ⬜ Support URL live
 - [ ] ⬜ Data safety form answered from §6
 - [ ] ⬜ Background location declaration text and video (§5)

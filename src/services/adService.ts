@@ -6,6 +6,7 @@
 
 import mobileAds, {
   AdsConsent,
+  AdsConsentPrivacyOptionsRequirementStatus,
   AdEventType,
   MaxAdContentRating,
   RewardedAd,
@@ -87,7 +88,11 @@ export function initialiseAds(): Promise<void> {
     try {
       await mobileAds().initialize();
       initialised = true;
-      log.info("ads", "Mobile Ads SDK initialised");
+      log.info("ads", "Mobile Ads SDK initialised", {
+        testMode: USE_TEST_ADS,
+        banner: USE_TEST_ADS ? TestIds.ADAPTIVE_BANNER : HOME_MAP_BANNER_UNIT_ID,
+        rewarded: USE_TEST_ADS ? TestIds.REWARDED : REWARDED_UNIT_ID,
+      });
     } catch (error) {
       log.warn("ads", "Mobile Ads SDK initialisation failed", { error: String(error) });
       // Allow a later attempt: a transient Play Services failure should not be permanent.
@@ -100,6 +105,33 @@ export function initialiseAds(): Promise<void> {
 
 export function isAdsInitialised(): boolean {
   return initialised;
+}
+
+/**
+ * Re-open Google's privacy options form so a user can change or withdraw ad consent.
+ *
+ * Only meaningful where GDPR applies (EEA, UK, Switzerland); elsewhere the UMP has no form and the
+ * native call rejects. Returns a friendly reason instead of throwing, because the caller renders a
+ * message either way.
+ */
+export async function showAdPrivacyOptions(): Promise<{ shown: boolean; reason?: string }> {
+  await initialiseAds();
+
+  try {
+    const info = await AdsConsent.getConsentInfo();
+    const required =
+      info.privacyOptionsRequirementStatus !==
+      AdsConsentPrivacyOptionsRequirementStatus.NOT_REQUIRED;
+    if (!required) {
+      return { shown: false, reason: "not-required" };
+    }
+    await AdsConsent.showPrivacyOptionsForm();
+    log.info("ads", "Ad privacy options form shown");
+    return { shown: true };
+  } catch (error) {
+    log.warn("ads", "Ad privacy options form unavailable", { error: String(error) });
+    return { shown: false, reason: "unavailable" };
+  }
 }
 
 export interface RewardedResult {
@@ -120,6 +152,9 @@ export async function showRewardedAd(): Promise<RewardedResult> {
   await initialiseAds();
 
   const unitId = USE_TEST_ADS ? TestIds.REWARDED : REWARDED_UNIT_ID;
+  // Logged on every request: a "Test Ad" creative is otherwise indistinguishable from a real one that
+  // happens to be a demo, and the unit ID is the only way to tell which path produced it.
+  log.info("ads", "Requesting rewarded video", { unitId, testMode: USE_TEST_ADS });
   const rewarded = RewardedAd.createForAdRequest(unitId, {
     requestNonPersonalizedAdsOnly: false,
   });

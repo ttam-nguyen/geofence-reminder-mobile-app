@@ -1,7 +1,7 @@
 // Settings screen — full settings with notifications, permissions, privacy, and about sections.
 
 import React, { useState, useCallback, useEffect } from "react";
-import { View, Text, StyleSheet, ScrollView, PermissionsAndroid, Platform, Share, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, PermissionsAndroid, Platform, Share, Alert, Linking } from "react-native";
 import { SafeAreaView as SafeArea } from "react-native-safe-area-context";
 import { Colors, Spacing, Typography, BorderRadius, PlatformConstants } from "../theme";
 import { PressableArea } from "../components/PressableArea";
@@ -18,6 +18,7 @@ import { APP_VERSION } from "../config/version";
 import { clearLogs, exportLogs, log } from "../services/logger";
 import { requestBackgroundLocationPermission } from "../services/geofencingService";
 import { showRewardedAd } from "../services/adService";
+import { PRIVACY_POLICY_URL } from "../config/legal";
 import { openAppSettings } from "../utils/appSettings";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -409,12 +410,43 @@ export function SettingsScreen() {
 
         {/* Privacy section */}
         <View style={styles.section}>
-          <SectionTitle>Privacy</SectionTitle>
+          <SectionTitle>Privacy &amp; security</SectionTitle>
           <Text style={[Typography.bodySmall, { marginBottom: Spacing.sm }]}>
-            This app collects location data only to determine when you enter your reminder zones. Location data is
-            stored locally on your device and is never sent to any server. Notifications are delivered locally through
-            the operating system.
+            Your reminders, places and location stay on this phone. See exactly what is stored, manage
+            ad choices, or delete your data.
           </Text>
+          <View style={styles.permissionRow}>
+            <Text style={Typography.body}>What PinPing stores</Text>
+            <PressableArea
+              testID="settings.privacy.open"
+              accessibilityLabel="Open privacy and security information"
+              accessibilityRole="button"
+              onPress={() => navigation.navigate("PrivacySecurity")}
+              style={[styles.permissionButton, styles.glassButton]}
+            >
+              <Text style={styles.permissionButtonText}>Open</Text>
+            </PressableArea>
+          </View>
+          <View style={styles.permissionRow}>
+            <Text style={Typography.body}>Privacy policy</Text>
+            <PressableArea
+              testID="settings.privacy.policy"
+              accessibilityLabel="Open the privacy policy"
+              accessibilityRole="button"
+              onPress={() => {
+                void (async () => {
+                  try {
+                    await Linking.openURL(PRIVACY_POLICY_URL);
+                  } catch (error) {
+                    log.warn("app", "Could not open privacy policy", { error: String(error) });
+                  }
+                })();
+              }}
+              style={[styles.permissionButton, styles.glassButton]}
+            >
+              <Text style={styles.permissionButtonText}>Open</Text>
+            </PressableArea>
+          </View>
         </View>
 
         <SectionDivider />

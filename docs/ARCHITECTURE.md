@@ -116,6 +116,7 @@ for Detail, CreateReminder and Onboarding.
 | `CreateReminderScreen` | One merged location block: map pin, "Use my location", address search, saved places. Also the edit screen. |
 | `ReminderDetailScreen` | Read-only summary with Edit and Delete. |
 | `SettingsScreen` | Notifications, Help, Support (ads), Permissions, Privacy, Diagnostics, About. |
+| `PrivacySecurityScreen` | The in-app privacy and data page: what is stored, policy links, ad consent, and four deletion paths. Reached from Settings → Privacy & security. |
 
 **Map screen interaction, which is easy to get wrong.** The first tap on a card pans the camera; the
 second tap opens Detail, with no time limit. `lastTapRef` holds the id only. Do not reintroduce a
@@ -153,6 +154,13 @@ never add `play-services-ads` to `app/build.gradle` by hand).
   consent request prevented initialisation and every banner reported `internal-error`.
 
 Identifiers and the `app-ads.txt` requirement are in `docs/STORE_PUBLISHING_KIT.md` §5a.
+
+**In-app privacy page.** `src/screens/PrivacySecurityScreen.tsx` is not decoration: both stores expect a
+reachable privacy policy, Google expects an ad-consent escape hatch for EEA users, and a reminder app
+that stores someone's home address has to make deletion one tap away. It is wired to real code —
+`store.deleteById` (which also unregisters the geofence), `placeStore.removePlace`, `logger.clearLogs`,
+`notificationService.cancelAllNotifications`, and `showAdPrivacyOptions` in `adService`. URLs live in
+`src/config/legal.ts`; `isPlaceholderUrl` stops a half-published build opening a dead page.
 
 ---
 

@@ -16,6 +16,7 @@ import { SettingsScreen } from "../screens/SettingsScreen";
 import { CreateReminderScreen } from "../screens/CreateReminderScreen";
 import { ReminderDetailScreen } from "../screens/ReminderDetailScreen";
 import { OnboardingScreen } from "../screens/OnboardingScreen";
+import { PrivacySecurityScreen } from "../screens/PrivacySecurityScreen";
 import { store } from "../stores/reminderStore";
 import { Colors, Spacing, Typography } from "../theme";
 import { enableScreens } from "react-native-screens";
@@ -26,6 +27,7 @@ export type RootStackParamList = {
   Main: undefined;
   CreateReminder: { reminderId?: string; reminder?: Reminder };
   Detail: { reminder: Reminder };
+  PrivacySecurity: undefined;
 };
 
 // Deep-link prefix for notification tap navigation.
@@ -210,6 +212,11 @@ export function AppNavigator({ initialRouteName = "Main", onOnboardingDone }: Ap
             title: (route.params.reminder as Reminder)?.title ? "Edit Reminder" : "Create Reminder",
             presentation: "modal",
           })}
+        />
+        <Stack.Screen
+          name="PrivacySecurity"
+          component={PrivacySecurityScreen}
+          options={{ title: "Privacy & security" }}
         />
         <Stack.Screen name="Detail" options={({ route }) => ({ title: route.params.reminder.title })}>
           {props => <ReminderDetailScreen {...props} />}
