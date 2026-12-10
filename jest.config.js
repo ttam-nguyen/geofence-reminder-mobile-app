@@ -11,6 +11,7 @@ module.exports = {
     '^../stores/reminderStore$': '<rootDir>/__mocks__/reminderStoreMock.js',
     '^react-native-maps$': '<rootDir>/__mocks__/react-native-maps.js',
     '^react-native-google-mobile-ads$': '<rootDir>/__mocks__/react-native-google-mobile-ads.js',
+    '^react-native-iap$': '<rootDir>/__mocks__/react-native-iap.js',
     '^react-native-geolocation-service$': '<rootDir>/__mocks__/react-native-geolocation-service.js',
     '^@react-native-community/geolocation$': '<rootDir>/__mocks__/@react-native-community+geolocation.js',
   },

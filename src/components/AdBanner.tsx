@@ -3,10 +3,16 @@
 // Renders nothing until the SDK has initialised, and nothing if the ad fails, so an ad problem can
 // never push the app's own content around or leave a blank strip.
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { StyleSheet, View } from "react-native";
 import { BannerAd, BannerAdSize, TestIds } from "react-native-google-mobile-ads";
 import { HOME_MAP_BANNER_UNIT_ID, USE_TEST_ADS, initialiseAds } from "../services/adService";
+import {
+  getEntitlement,
+  getEntitlementVersion,
+  loadEntitlement,
+  subscribeEntitlement,
+} from "../stores/entitlementStore";
 import { log } from "../services/logger";
 
 interface AdBannerProps {
@@ -26,6 +32,15 @@ export function AdBanner({ unitId = HOME_MAP_BANNER_UNIT_ID, reserveOnFailure = 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // Buying the unlock must remove the banner without a relaunch, and the store version is what makes
+  // that reactive.
+  useSyncExternalStore(subscribeEntitlement, getEntitlementVersion);
+  const pro = getEntitlement().pro;
+
+  useEffect(() => {
+    void loadEntitlement();
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     initialiseAds().then(() => {
@@ -38,7 +53,8 @@ export function AdBanner({ unitId = HOME_MAP_BANNER_UNIT_ID, reserveOnFailure = 
     };
   }, []);
 
-  if (!ready) {
+  // Owners see no ad and no reserved gap.
+  if (pro || !ready) {
     return null;
   }
 

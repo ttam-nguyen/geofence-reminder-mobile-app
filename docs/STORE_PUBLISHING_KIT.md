@@ -462,11 +462,11 @@ fetched by Google. Address search uses OpenStreetMap Nominatim. Both are named i
 
 ```
 PinPing — Privacy Policy
-Last updated: <DATE>
+Last updated: December 7, 2026
 
 1. Who we are
 PinPing ("the app", "we") is a reminder application for Android and iOS. Contact:
-support@pinping.example. Postal address: <LEGAL ENTITY AND ADDRESS>.
+support@pinping.example. Postal address: 5820 NE 54th St Vancouver, WA 98661 USA<.
 
 2. What the app does with your location
 PinPing compares your device position with the places you saved, to notice when you arrive at a
@@ -536,7 +536,7 @@ mailbox exists. Both stores reject a policy that has no entity and no working co
 
 ```
 PinPing — Terms of Use
-Last updated: <DATE>
+Last updated: December 7, 2026
 
 1. The app
 PinPing is a reminder tool. It shows a notification when your device detects that you arrived at a

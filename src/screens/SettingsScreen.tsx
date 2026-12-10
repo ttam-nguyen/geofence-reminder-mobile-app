@@ -1,6 +1,6 @@
 // Settings screen — full settings with notifications, permissions, privacy, and about sections.
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useSyncExternalStore } from "react";
 import { View, Text, StyleSheet, ScrollView, PermissionsAndroid, Platform, Share, Alert, Linking } from "react-native";
 import { SafeAreaView as SafeArea } from "react-native-safe-area-context";
 import { Colors, Spacing, Typography, BorderRadius, PlatformConstants } from "../theme";
@@ -18,6 +18,20 @@ import { APP_VERSION } from "../config/version";
 import { clearLogs, exportLogs, log } from "../services/logger";
 import { requestBackgroundLocationPermission } from "../services/geofencingService";
 import { showRewardedAd } from "../services/adService";
+import {
+  FALLBACK_PRICE_LABEL,
+  fetchProProduct,
+  purchaseProUnlock,
+  restoreProUnlock,
+  type ProProductInfo,
+} from "../services/billingService";
+import {
+  getEntitlement,
+  getEntitlementVersion,
+  loadEntitlement,
+  setPro,
+  subscribeEntitlement,
+} from "../stores/entitlementStore";
 import { PRIVACY_POLICY_URL } from "../config/legal";
 import { openAppSettings } from "../utils/appSettings";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -67,6 +81,8 @@ export function SettingsScreen() {
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
   const [backgroundLocationGranted, setBackgroundLocationGranted] = useState<boolean | null>(null);
   const [supportVideoBusy, setSupportVideoBusy] = useState(false);
+  const [proBusy, setProBusy] = useState(false);
+  const [proProduct, setProProduct] = useState<ProProductInfo | null>(null);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   React.useEffect(() => {
@@ -110,6 +126,62 @@ export function SettingsScreen() {
       void refreshBackgroundLocation();
     }, [refreshBackgroundLocation]),
   );
+
+  // Entitlement: the store is the authority, the cache is only for a flash-free first paint.
+  useSyncExternalStore(subscribeEntitlement, getEntitlementVersion);
+  const pro = getEntitlement().pro;
+
+  useEffect(() => {
+    void (async () => {
+      await loadEntitlement();
+      const owned = await restoreProUnlock();
+      await setPro(owned);
+      if (!owned) {
+        setProProduct(await fetchProProduct());
+      }
+    })();
+  }, []);
+
+  const handleBuyPro = useCallback(async () => {
+    if (proBusy) {
+      return;
+    }
+    setProBusy(true);
+    try {
+      const result = await purchaseProUnlock();
+      if (result.granted) {
+        await setPro(true);
+        Alert.alert("Thank you", "Ads are off. This purchase is tied to your Google account, so it comes back after reinstalling.");
+      } else if (result.reason === "cancelled") {
+        // No message: the user chose to back out.
+      } else if (result.reason === "unavailable") {
+        Alert.alert("Store unavailable", "Google Play could not be reached. Please try again in a moment.");
+      } else {
+        Alert.alert("Purchase did not complete", "Nothing was charged. Please try again, or use Restore if you already paid.");
+      }
+    } finally {
+      setProBusy(false);
+    }
+  }, [proBusy]);
+
+  const handleRestorePro = useCallback(async () => {
+    if (proBusy) {
+      return;
+    }
+    setProBusy(true);
+    try {
+      const owned = await restoreProUnlock();
+      await setPro(owned);
+      Alert.alert(
+        owned ? "Purchase restored" : "Nothing to restore",
+        owned
+          ? "Ads are off on this device."
+          : "No purchase was found on this Google account.",
+      );
+    } finally {
+      setProBusy(false);
+    }
+  }, [proBusy]);
 
   const handleExportLogs = useCallback(async () => {
     setDiagnosticsBusy(true);
@@ -328,6 +400,58 @@ export function SettingsScreen() {
           </View>
         </View>
         
+        <SectionDivider />
+
+        {/* Remove ads — one payment, no subscription. Hidden once owned, because a paid user should
+            not keep seeing a buy button. */}
+        {!pro ? (
+          <View style={styles.section}>
+            <SectionTitle>Remove ads</SectionTitle>
+            <Text style={[Typography.caption, styles.supportBlurb]}>
+              One payment, no subscription. Removes the banner for good and is tied to your Google
+              account, so it returns after a reinstall.
+            </Text>
+            <PressableArea
+              testID="settings.pro.buy"
+              accessibilityLabel={`Remove ads for ${proProduct?.priceLabel ?? FALLBACK_PRICE_LABEL}`}
+              accessibilityRole="button"
+              accessibilityState={{ busy: proBusy, disabled: proBusy }}
+              disabled={proBusy}
+              onPress={() => {
+                void handleBuyPro();
+              }}
+              style={[styles.supportButton, styles.glassButton, proBusy && styles.supportButtonBusy]}
+            >
+              <Text style={styles.supportButtonText}>
+                {proBusy ? "Opening Google Play…" : `Remove ads — ${proProduct?.priceLabel ?? FALLBACK_PRICE_LABEL}`}
+              </Text>
+            </PressableArea>
+            {proProduct && !proProduct.available ? (
+              <Text style={[Typography.caption, styles.proUnavailable]}>
+                The store has not published this product yet, so the purchase will fail. This is expected
+                until it is created in Play Console.
+              </Text>
+            ) : null}
+            <PressableArea
+              testID="settings.pro.restore"
+              accessibilityLabel="Restore a previous purchase"
+              accessibilityRole="button"
+              disabled={proBusy}
+              onPress={() => {
+                void handleRestorePro();
+              }}
+              style={styles.proRestore}
+            >
+              <Text style={styles.proRestoreText}>Restore purchase</Text>
+            </PressableArea>
+          </View>
+        ) : (
+          <View style={styles.section}>
+            <SectionTitle>Remove ads</SectionTitle>
+            <Text style={Typography.body}>Ads are off. Thank you for supporting PinPing.</Text>
+          </View>
+        )}
+
         <SectionDivider />
 
         {/* Support — an optional way to help the app without paying. */}
@@ -558,6 +682,21 @@ const styles = StyleSheet.create({
   supportButtonText: {
     ...Typography.body,
     color: Colors.signalRed,
+  },
+  proUnavailable: {
+    color: Colors.textMuted,
+    marginTop: Spacing.xs,
+  },
+  proRestore: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: Spacing.xs,
+  },
+  proRestoreText: {
+    ...Typography.caption,
+    color: Colors.textMuted,
+    textDecorationLine: "underline",
   },
   switchTrack: {
     width: 48,
