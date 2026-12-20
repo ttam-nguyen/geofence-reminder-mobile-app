@@ -256,7 +256,7 @@ exactly 2:1.
 | `versionName` | 🔧 still static `"1.0"` in `android/app/build.gradle`; the installer reports 1.0 while the app says 1.5.4. Derive it from `APP_VERSION`. |
 | `versionCode` | 🔧 still `1`. Increment for every upload; Play rejects a repeated code. |
 | Play upload format | AAB: `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab` |
-| Sideload APK | ✅ `./deploy-release.sh` (no `--diagnostics`) |
+| Sideload APK | ✅ `./deploy-android.sh` (no `--diagnostics`) |
 | Signing | 🔧 release currently uses `signingConfigs.debug`. A Play upload needs an upload key you control: create a keystore, move it out of the repo, and record the password in your password manager. Existing installs signed with the debug key can only be updated by a build signed with the same key — decide this before the first public release. |
 
 ---

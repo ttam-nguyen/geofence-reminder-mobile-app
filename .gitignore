@@ -85,3 +85,9 @@ build.log
 build.log
 android/gradle.properties
 /temp docs
+
+# Local only: development team and bundle id for device installs (see docs/IOS_DEVICE_INSTALL.md)
+.ios-device.env
+
+# iOS build log from deploy-release.sh --ios
+build-ios.log

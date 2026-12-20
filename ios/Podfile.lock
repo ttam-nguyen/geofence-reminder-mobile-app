@@ -37,7 +37,7 @@ PODS:
   - hermes-engine (260318099.0.5):
     - hermes-engine/Pre-built (= 260318099.0.5)
   - hermes-engine/Pre-built (260318099.0.5)
-  - op-sqlite (19.0.5):
+  - op-sqlite (19.0.6):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1931,7 +1931,7 @@ PODS:
     - React-utils (= 0.88.1)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.88.1)
-  - RNGestureHandler (3.5.0):
+  - RNGestureHandler (3.5.1):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2310,7 +2310,7 @@ SPEC CHECKSUMS:
   fmt: ba0886e864ebb21d14c98b2e12e164b8002f5b93
   glog: 3cf7cb46f743c4bc758ae3e6d9c15bd1b4cfd6d4
   hermes-engine: 79484fc4e58f328d01b9339ef899ca633d3702ee
-  op-sqlite: 9e09cc646119816c897e8bd3b9fb891c7b61e57e
+  op-sqlite: 8b56e952ab6e0f67a450930bc8ee304fc414a54e
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4
   RCTDeprecation: c62b9b3fbf0d26b76755f3ebd1c913a4fb469dde
   RCTRequired: d0563e2484633b657976195f0543e180133afd3a
@@ -2391,12 +2391,12 @@ SPEC CHECKSUMS:
   ReactCodegen: 3840312f5071bb6b953b35a029c5c6dcf06b435e
   ReactCommon: b63ce798b898ed77c6cfdeb80b18080161f52ed5
   ReactNativeDependencies: a5164c3ebbe90d992022b5d9cbabbf770a6d7d05
-  RNGestureHandler: 747442c7d5da16953c43ad69f222b0eaa40506bb
+  RNGestureHandler: d876bfb330b845e146eb1ac19bd191bbef439d15
   RNNotifee: 5e3b271e8ea7456a36eec994085543c9adca9168
   RNScreens: f15a5bda1ddeff8575b8ce41d83885b67129f84b
   SocketRocket: 37aec555668fb852ec12e3c0de59a86ca58f0871
   Yoga: d1c536142c5ff8ec8cd856ab2a7c227a1d875c8e
 
-PODFILE CHECKSUM: 6b815d5f405553dbc8f0d071324f0f86cdd64b4c
+PODFILE CHECKSUM: 41cbc1c4eb36d024c071417b49bcb10a2d6ffbd0
 
 COCOAPODS: 1.16.2

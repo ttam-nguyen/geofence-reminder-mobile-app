@@ -52,6 +52,8 @@ Add the above to your shell profile (`~/.zshrc` or `~/.bash_profile`) so it pers
 | [DEVELOPER_MODE.md](./docs/DEVELOPER_MODE.md) | Build-time test overrides |
 | [UI_UX_SPECIFICATION.md](./docs/UI_UX_SPECIFICATION.md) | Visual system and screen behavior |
 | [ENVIRONMENT_BASELINE.md](./docs/ENVIRONMENT_BASELINE.md) | Machine/environment documentation |
+| [IOS_DEVICE_INSTALL.md](./docs/IOS_DEVICE_INSTALL.md) | Installing on a physical iPhone (Xcode, Developer Mode, signing) |
+| [SCRIPTS.md](./docs/SCRIPTS.md) | What each deploy/diagnostic script does and when to run it |
 | [spec.md](./reference/spec.md) | Original product spec (preserved for traceability) |
 | [INTERACTION_REGISTRY.md](./tracking/INTERACTION_REGISTRY.md) | Stable testIDs for E2E automation |
 

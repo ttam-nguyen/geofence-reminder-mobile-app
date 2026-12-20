@@ -1,70 +1,42 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Dispatcher. The real work lives in the two per-platform scripts so each one can print its own help
+# and be run directly:
+#
+#   ./deploy-android.sh [--diagnostics] [--device SERIAL]
+#   ./deploy-ios.sh     [--device UDID]
+#
+# This entry point exists so the older command keeps working:
+#
+#   ./deploy-release.sh            -> deploy-android.sh
+#   ./deploy-release.sh --ios      -> deploy-ios.sh
+
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
-# Optional: pass --diagnostics to build a debuggable release APK, which allows
-# `scripts/pull-diagnostics.sh` to read the app database with `adb run-as`.
-# A plain string, not an array: macOS ships bash 3.2, where expanding an empty
-# array under `set -u` fails with "GRADLE_ARGS[@]: unbound variable".
-GRADLE_ARGS=""
-if [ "${1:-}" = "--diagnostics" ]; then
-  GRADLE_ARGS="-Pdiagnostics"
-  echo "=== Diagnostics build: release APK will be debuggable ==="
+usage() {
+  cat <<'EOF'
+Usage: ./deploy-release.sh [--ios] [other options]
+
+  (no flag)   Android: build a release APK and install it (deploy-android.sh)
+  --ios       iPhone: build Release, install, launch (deploy-ios.sh)
+  --help      this message
+
+Everything after the mode flag is passed through, so --diagnostics and --device work as they do in
+the underlying scripts. Run ./deploy-android.sh --help or ./deploy-ios.sh --help for the details.
+EOF
+}
+
+# Only a bare --help is ours; --ios --help belongs to deploy-ios.sh.
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  usage
+  exit 0
 fi
 
-# Fail loudly if the working tree is older than the code the user expects to test.
-echo "=== Source version ==="
-grep "APP_VERSION" src/config/version.ts
-git log -1 --format="HEAD %h %ad %s" --date=iso 2>/dev/null || true
-
-echo "=== Step 1: Bundle JS ==="
-npx react-native bundle \
-  --platform android \
-  --dev false \
-  --entry-file index.js \
-  --bundle-output android/app/build/generated/assets/react/release/index.android.bundle \
-  --assets-dest android/app/build/generated/res/react/release
-
-echo "=== Step 2: Assemble release APK ==="
-cd android
-./gradlew app:assembleRelease ${GRADLE_ARGS}
-
-# Find the actual APK (may vary by ABI config)
-APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
-if [ -z "$APK" ]; then
-  echo "ERROR: No APK found in app/build/outputs/apk/release/"
-  exit 1
-fi
-cd ..
-
-echo "=== Step 3: Install as update (keeps app data) ==="
-# Check for a device first. Without this, a flaky USB connection looks like an install failure
-# and falls through to the uninstall branch, which would destroy user data for no reason.
-if ! adb get-state >/dev/null 2>&1; then
-  echo "ERROR: no device attached — nothing installed, no data touched." >&2
-  exit 1
+if [ "${1:-}" = "--ios" ]; then
+  shift
+  exec "$ROOT/deploy-ios.sh" "$@"
 fi
 
-INSTALL_OUTPUT=$(adb install -r "$ROOT/android/$APK" 2>&1 || true)
-echo "$INSTALL_OUTPUT"
-
-if echo "$INSTALL_OUTPUT" | grep -q "Success"; then
-  echo "Updated in place — app data preserved."
-elif echo "$INSTALL_OUTPUT" | grep -qiE "signatures do not match|INSTALL_FAILED_UPDATE_INCOMPATIBLE|INSTALL_FAILED_VERSION_DOWNGRADE|INSTALL_PARSE_FAILED|INSTALL_FAILED_INVALID_APK"; then
-  echo "=== Step 4: Fallback — uninstall, then fresh install ==="
-  echo "WARNING: uninstall drops the app's data (reminders and saved settings)."
-  adb uninstall com.gpsreminder || true
-  adb install "$ROOT/android/$APK"
-else
-  echo "ERROR: install failed for a device/transport reason. Nothing was uninstalled; data intact." >&2
-  exit 1
-fi
-
-echo "=== Step 5: Verify the installed build ==="
-INSTALLED_VERSION=$(grep -oE "[0-9]+\.[0-9]+\.[0-9]+" src/config/version.ts | head -1)
-ADB_STAMP=$(adb shell dumpsys package com.gpsreminder 2>/dev/null | grep -E "lastUpdateTime" | head -1 | tr -d '\r')
-echo "Expected app version : v${INSTALLED_VERSION}"
-echo "Device package state : ${ADB_STAMP:-unknown}"
-echo "Check Settings > About shows v${INSTALLED_VERSION}."
+exec "$ROOT/deploy-android.sh" "$@"
